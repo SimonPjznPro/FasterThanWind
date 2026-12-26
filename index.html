@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>FasterThanWind</title>
+<meta name="claude:search" content="Prototype de combat naval de pirates en pixel art, jouable au doigt ou à la souris. Le joueur dirige trois marins entre les étages de son navire, vise les salles ennemies, éteint les feux et pompe l'eau. Roguelite en temps réel avec pause, dans l'esprit de Faster Than Light.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d4a5a">
+</head>
+<body>
+<div id="mer"></div>
+<div id="jeu">
+  <header>
+    <div class="etat" id="etat-player"></div>
+    <div class="commandes">
+      <button id="pause"></button>
+      <button id="fuir"></button>
+    </div>
+    <div class="etat ennemi" id="etat-enemy"></div>
+  </header>
+  <main>
+    <section class="navire" id="navire-player" aria-label="Ton navire"><nav></nav><div class="vue"><p class="etage"></p></div></section>
+    <section class="navire" id="navire-enemy" aria-label="Navire ennemi"><nav></nav><div class="vue"><p class="etage"></p></div></section>
+  </main>
+  <p id="message" role="status"></p>
+  <footer>
+    <div id="equipage"></div>
+    <div id="canons"></div>
+  </footer>
+</div>
+<dialog id="panneau"></dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

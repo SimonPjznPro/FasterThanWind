@@ -1,0 +1,23 @@
+{
+  "name": "fasterthanwind",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "equilibrage": "vitest run --config vitest.balance.config.ts"
+  },
+  "dependencies": {
+    "@fontsource/jersey-15": "^6.0.0",
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

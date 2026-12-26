@@ -13,6 +13,9 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 | Graphismes | Pixel art, 2 textures maximum |
 | Énergie | Aucune : le nombre de marins est la limite |
 | Vent | Pas de mécanique de vent |
+| Ton | Drôle, second degré |
+| Menace | Flotte fantôme menée par des squelettes |
+| Boss | Tiré au hasard parmi des capitaines célèbres |
 | Équipage | Garde sa position, répare seulement la salle occupée |
 | Capitaine | Nom du poste de celui qui tient la barre, pas un personnage unique |
 | Abordage | Après le prototype |
@@ -22,8 +25,18 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 
 - Durée visée : 30 à 45 minutes, 3 à 5 mers de 15 à 20 points chacune.
 - Points : combat, événement à choix, port, île au trésor, épave, inconnu.
-- Une menace avance sur la carte et force à choisir entre explorer et fuir.
-- Boss final en plusieurs phases.
+- **La flotte fantôme** avance sur la carte et force à choisir entre explorer et fuir.
+  Ses navires à équipage de squelettes sont forts mais battables : affronter l'arrière-garde
+  est un pari possible, avec peu de butin. Les squelettes ne se noient pas.
+- **Boss final** en plusieurs phases, tiré au hasard à chaque partie parmi des capitaines célèbres
+  tournés en dérision. Son identité est révélée assez tôt pour pouvoir s'y préparer.
+
+| Boss (pistes) | Idée de combat |
+|---|---|
+| Barbe Noire | Mèches allumées dans la barbe : incendies partout, abordages |
+| Christophe Colomb | Persuadé d'être aux Indes : se trompe parfois de cible, mais avec trois navires successifs |
+| Anne Bonny et Mary Read | Deux capitaines, deux salles actives en plus, redoutables à l'abordage |
+| Le Hollandais Volant | Capitaine de la flotte fantôme, disparaît et réapparaît |
 - Ressources : **or** (achats, améliorations) et **vivres** (déplacements).
 - Mort définitive. Les parties débloquent de nouveaux navires.
 - Défaite : coque à 0, ou plus aucun marin.
@@ -49,7 +62,7 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 - Cale entièrement pleine : la coque perd des points en continu.
 
 ### Feu
-- Il blesse les marins, abîme la salle et se propage aux voisines, surtout vers le haut.
+- Il blesse les marins, abîme la salle et la coque, et se propage aux voisines, surtout vers le haut.
 - Une salle inondée à 50 % éteint son feu.
 
 ## 4. Salles
@@ -120,7 +133,8 @@ Contre-mesures : le perroquet intercepte aussi les grenades, le pierrier peut as
 
 - 3 marins au départ, 6 au maximum, toujours moins que de postes.
 - Un marin tient son poste et s'occupe uniquement de sa salle : feu, puis brèche, puis réparation.
-  Il ne travaille pas à son poste pendant ce temps.
+  Feu, brèche ou salle hors service l'obligent à lâcher son poste. Une salle seulement abîmée
+  continue de fonctionner et se répare à mi-vitesse pendant le travail.
 - Il ne change jamais de salle sans ordre.
 - À 0 PV, il est à terre 15 s. Un allié dans la salle peut le relever, sinon il meurt.
 
@@ -168,21 +182,22 @@ Hors périmètre : abordage, volière, salles rares, maîtrise, carte, sauvegard
 
 | Élément | Valeur |
 |---|---|
-| Coque joueur / ennemi | 30 / 20 |
+| Coque joueur / ennemi | 30 / 24 |
 | Canons du joueur | Boulets et chaînes |
-| Canon ennemi | Boulets |
-| Canon à boulets | 2 dégâts coque et salle, 12 s |
+| Canons ennemis | Boulets et chaînes |
+| Canon à boulets | 2 dégâts coque, 1 dégât salle, 12 s |
 | Canon à chaînes | 1 dégât coque, 2 dégâts salle, 14 s |
 | Esquive | 10 %, +10 % barre occupée, +10 % voiles occupées |
-| Chance par impact | Feu 15 %, brèche 25 % (pas de brèche sur le pont) |
-| Dégâts aux marins de la salle | 15 PV |
-| Résistance d'une salle | 2 points, hors service à 0 |
-| Réparer 1 point / brèche / feu | 6 s / 8 s / 5 s |
+| Chance par impact | Feu 30 %, brèche 40 % (pas de brèche sur le pont) |
+| Dégâts aux marins de la salle | 25 PV |
+| Résistance d'une salle | 2 points (batterie 3), hors service à 0 |
+| Feu dans une salle | -1 salle et -1 coque toutes les 10 s, s'éteint seul après 30 s |
+| Réparer 1 point / brèche / feu | 4 s / 6 s / 4 s |
 | Atelier occupé | Réparations 50 % plus rapides |
-| Brèche | +4 % d'eau par seconde dans la salle |
-| Pompe occupée | -6 % par seconde, répartis sur les salles inondées |
+| Brèche | +8 % d'eau par seconde dans la salle |
+| Pompe occupée | -14 % par seconde, répartis sur les salles inondées |
 | Noyade / feu | -3 PV/s / -2 PV/s |
-| Cale pleine | -1 coque toutes les 5 s |
+| Cale pleine | -1 coque toutes les 2,5 s |
 | Infirmerie | +4 PV/s |
 | Fuite | 40 s, barre et voiles occupées |
 
@@ -217,9 +232,21 @@ par combat, combat lisible sur téléphone malgré l'étage caché, envie de rel
 5. Boss et partie complète.
 6. Graphismes définitifs, son, équilibrage et déblocages.
 
-## 13. Questions ouvertes
+## 13. Mesures d'équilibrage du prototype
 
-- Quelle menace avance sur la carte : Marine Royale, tempête maudite, autre ?
-- Quel boss final ?
-- Quel ton : sérieux, humoristique, sombre ?
+`npm run equilibrage` simule 300 combats par stratégie, joués par un automate.
+
+| Stratégie | Victoires | Durée médiane |
+|---|---|---|
+| Équipage actif, vise la batterie | 94 % | 126 s |
+| Équipage actif, vise la pompe (couler) | 77 % | 102 s |
+| Équipage actif, cibles au hasard | 60 % | 142 s |
+| Équipage immobile, vise la batterie | 62 % | 115 s |
+| Ne tire jamais | 0 % | 103 s |
+
+Ces chiffres comparent des stratégies entre elles, ils ne disent pas si le combat est amusant.
+
+## 14. Questions ouvertes
+
 - Quels navires de départ à débloquer ?
+- Le combat est-il assez tendu pour un joueur humain ? Viser la batterie reste-t-il trop fort ?
