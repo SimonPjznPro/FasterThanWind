@@ -1,6 +1,6 @@
 import { Crew, GameEvent, deckOf } from '../sim/combat';
 import { DECK_NAMES, LAYOUT, ROOM_NAMES } from '../sim/data';
-import { Game } from './game';
+import { Game, VIEW_NAMES, ViewName } from './game';
 import { IconName, iconUrl, pirate } from './pixels';
 
 const $ = <E extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<E>(sel)!;
@@ -57,6 +57,10 @@ export class Hud {
     });
     $('#pause').onclick = () => game.togglePause();
     $('#fuir').onclick = () => this.flee();
+    $('#vue').onclick = () => {
+      const all = Object.keys(VIEW_NAMES) as ViewName[];
+      game.view = all[(all.indexOf(game.view) + 1) % all.length];
+    };
     addEventListener('keydown', (e) => this.key(e));
     addEventListener('blur', () => this.autoPause());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
@@ -156,6 +160,8 @@ export class Hud {
       b.dataset.etat = c.target === null ? 'sans-cible' : '';
       setBar($('i', b), c.charge);
     });
+    if (document.body.dataset.vue !== game.view) document.body.dataset.vue = game.view;
+    setText($('#vue'), `Vue : ${VIEW_NAMES[game.view]}`);
     setText($('#pause'), game.paused ? 'Reprendre' : 'Pause');
     $('#pause').classList.toggle('actif', game.paused);
     setText($('#fuir'), combat.fleeing || combat.flee > 0 ? `Fuite ${Math.floor(combat.flee * 100)} %` : 'Fuir');
@@ -178,10 +184,17 @@ export class Hud {
       <ul>
         <li><b>Déplacer :</b> touche un marin, puis une salle. Il y répare tout, mais rien ailleurs.</li>
         <li><b>Tirer :</b> touche un canon, puis une salle ennemie. Il faut un marin à la batterie.</li>
-        <li><b>Changer d'étage :</b> les boutons 1, 2, 3 à gauche des navires. Une icône signale un feu, de l'eau ou un blessé.</li>
+        <li><b>Changer d'étage :</b> inutile en vue de côté, tout est visible. Ailleurs, utilise les boutons 1, 2, 3.</li>
         <li><b>Survivre :</b> l'eau descend dans la cale, le feu grimpe. La pause est ton amie.</li>
       </ul>
-      <button>Larguer les amarres</button>`, () => {});
+      <p><b>Avec quelle vue veux-tu jouer ?</b> Le bouton « Vue » permet d'en changer à tout moment.</p>
+      <div class="choix"><button data-vue="cote">De côté</button><button data-vue="iso">Isométrique</button><button data-vue="dessus">De dessus</button></div>`, () => {});
+    document.querySelectorAll<HTMLElement>('#panneau [data-vue]').forEach((b) => {
+      b.onclick = () => {
+        this.game.view = b.dataset.vue as ViewName;
+        $<HTMLDialogElement>('#panneau').close();
+      };
+    });
   }
 
   private ending(): void {

@@ -8,7 +8,7 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 | Sujet | Décision |
 |---|---|
 | Combat | Temps réel avec pause, ordres possibles pendant la pause |
-| Vue | Dessus, un étage affiché à la fois par navire |
+| Vue | **À trancher** : de côté, isométrique ou de dessus. Les trois sont jouables dans le prototype |
 | Univers | Pirates fantastiques, plusieurs races |
 | Graphismes | Pixel art, 2 textures maximum |
 | Énergie | Aucune : le nombre de marins est la limite |

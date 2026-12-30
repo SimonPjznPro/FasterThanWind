@@ -4,6 +4,7 @@ import { ROOMS_PER_DECK, ROOM_NAMES, T } from '../sim/data';
 import { Game } from './game';
 import { Hud } from './hud';
 import { ICONS, paint, pirate } from './pixels';
+import { SIDE_WATERLINE, ShipView, isoView, sideView } from './vues';
 
 const SIDES = ['player', 'enemy'] as const;
 export const FONT = '"Jersey 15", "Trebuchet MS", sans-serif';
@@ -27,6 +28,9 @@ export class BattleScene extends Phaser.Scene {
   private flames: Record<Side, Phaser.GameObjects.Image[]> = { player: [], enemy: [] };
   private view: Record<Side, Box> = { player: { x: 0, y: 0, w: 1, h: 1 }, enemy: { x: 0, y: 0, w: 1, h: 1 } };
   private px = 1;
+  /** Image basse résolution de chaque navire, pour les vues de côté et isométrique. */
+  private pictures!: Record<Side, { texture: Phaser.Textures.CanvasTexture; image: Phaser.GameObjects.Image }[]>;
+  private zoom = 1;
 
   constructor(private game_: Game, private hud: Hud) {
     super('combat');
@@ -39,10 +43,18 @@ export class BattleScene extends Phaser.Scene {
     for (const [name, rows] of Object.entries(ICONS)) add(name, paint(rows));
     for (const side of SIDES) for (let i = 0; i < 3; i++) for (const s of [0, 1] as const) add(`${side}${i}${s}`, pirate(side, i, s));
 
+    const picture = (side: Side, v: ShipView, name: string) => {
+      const texture = this.textures.createCanvas(`${name}-${side}`, v.w, v.h)!;
+      texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      return { texture, image: this.add.image(0, 0, `${name}-${side}`).setOrigin(0).setDepth(2).setVisible(false) };
+    };
+    const both = (side: Side) => [picture(side, sideView, 'vue-cote'), picture(side, isoView, 'vue-iso')];
+    this.pictures = { player: both('player'), enemy: both('enemy') };
+
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(20);
     for (const side of SIDES) {
-      for (let i = 0; i < ROOMS_PER_DECK; i++) {
+      for (let i = 0; i < ROOMS_PER_DECK * 3; i++) {
         this.icons[side].push(this.add.image(0, 0, 'barre').setDepth(2));
         this.labels[side].push(this.add.text(0, 0, '', { fontFamily: FONT }).setDepth(3));
         this.notes[side].push(this.add.text(0, 0, '', { fontFamily: FONT, color: '#ffffff' }).setDepth(12).setOrigin(0.5, 1));
@@ -60,19 +72,56 @@ export class BattleScene extends Phaser.Scene {
     this.game_.update(ms / 1000);
     this.hud.update();
     this.measure();
+    this.hideAll();
     this.g.clear();
     this.over.clear();
-    this.drawSea(now);
-    for (const side of SIDES) this.drawShip(side, now);
+    const pixel = this.pixelView();
+    if (pixel === sideView) this.drawHorizon(now);
+    else this.drawSea(now);
+    for (const side of SIDES) {
+      if (pixel) this.drawPicture(pixel, side, now);
+      else this.drawShip(side, now);
+    }
     this.drawShots();
+  }
+
+  private pixelView(): ShipView | null {
+    return { cote: sideView, iso: isoView, dessus: null }[this.game_.view];
+  }
+
+  private hideAll(): void {
+    for (const side of SIDES) {
+      for (const list of [this.icons, this.labels, this.notes, this.flames, this.sprites]) list[side].forEach((o) => o.setVisible(false));
+      this.pictures[side].forEach((p) => p.image.setVisible(false));
+    }
   }
 
   /** Les navires se calent sur les cadres de la page, en paysage comme en portrait. */
   private measure(): void {
     const k = dpr();
     this.px = k;
+    const pixel = this.pixelView();
+    const frames = SIDES.map((side) => document.querySelector(`#navire-${side} .vue`)!.getBoundingClientRect());
+    if (pixel) {
+      // Agrandissement entier, identique pour les deux navires : pixels nets et réguliers.
+      const fit = Math.min(...frames.map((r) => Math.min(r.width / pixel.w, r.height / (pixel.h - pixel.overflow))));
+      this.zoom = Math.max(1, Math.floor(fit * k));
+      SIDES.forEach((side, i) => {
+        const r = frames[i];
+        const w = pixel.w * this.zoom;
+        const h = pixel.h * this.zoom;
+        const spare = r.height * k - h;
+        this.view[side] = {
+          x: Math.round((r.left + r.width / 2) * k - w / 2),
+          // S'il manque de la place, seuls les mâts passent sous la barre du haut.
+          y: Math.round(spare > 0 ? r.top * k + spare / 2 : r.bottom * k - h),
+          w, h,
+        };
+      });
+      return;
+    }
     for (const side of SIDES) {
-      const r = document.querySelector(`#navire-${side} .vue`)!.getBoundingClientRect();
+      const r = frames[SIDES.indexOf(side)];
       const w = Math.min(r.width, r.height * 2.6, 760);
       const h = Math.min(r.height - 26, w * 0.72);
       this.view[side] = {
@@ -100,8 +149,16 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private tap(x: number, y: number): void {
+    const pixel = this.pixelView();
     for (const side of SIDES) {
       const d = this.game_.deck[side];
+      if (pixel) {
+        const v = this.view[side];
+        const room = pixel.roomAt({ x: (x - v.x) / this.zoom, y: (y - v.y) / this.zoom }, side, d);
+        if (room === null) continue;
+        this.game_.tapRoom(side, room);
+        return;
+      }
       for (let i = 0; i < ROOMS_PER_DECK; i++) {
         const r = d * ROOMS_PER_DECK + i;
         const b = this.roomBox(side, r);
@@ -133,6 +190,77 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** Vue de côté : ciel de fin de journée et mer, une bande par navire. */
+  private drawHorizon(now: number): void {
+    const { g, px } = this;
+    const { width, height } = this.scale;
+    const stacked = Math.abs(this.view.player.x - this.view.enemy.x) < 4 * px;
+    const mid = stacked ? document.querySelector('#navire-player')!.getBoundingClientRect().top * px : height;
+    const bands: [Side, number, number][] = stacked ? [['enemy', 0, mid], ['player', mid, height]] : [['player', 0, height]];
+    const t = calm || this.game_.paused ? 0 : now / 1000;
+    const p = this.zoom;
+    for (const [side, top, bottom] of bands) {
+      const sea = this.view[side].y + SIDE_WATERLINE * p;
+      const sky = [0x6fb7c4, 0x9ccdc4, 0xd9dcb0, 0xf6cf8f, 0xf4ae72];
+      sky.forEach((c, i) => {
+        const y = top + ((sea - top) * i) / sky.length;
+        g.fillStyle(c, 1).fillRect(0, y, width, sea - y + 1);
+      });
+      g.fillStyle(0xfff0c0, 1).fillRect(width / 2 - 9 * p, sea - 26 * p, 18 * p, 26 * p);
+      g.fillRect(width / 2 - 13 * p, sea - 22 * p, 26 * p, 22 * p);
+      g.fillStyle(0xfff6dc, 0.55);
+      for (let i = 0; i < 5; i++) {
+        const span = width + 60 * p;
+        const x = Math.round(((i * 0.23 * span + t * 3 * p) % span - 50 * p) / p) * p;
+        const y = Math.round((top + (sea - top) * (0.25 + (i % 3) * 0.17)) / p) * p;
+        g.fillRect(x, y, 34 * p, 3 * p).fillRect(x + 7 * p, y - 3 * p, 18 * p, 3 * p);
+      }
+      const layers = [0x2f97a6, 0x1b7d90, 0x12697a, 0x0e5667];
+      layers.forEach((c, i) => {
+        const y = sea + i * i * 5 * p;
+        if (y >= bottom) return;
+        g.fillStyle(c, 1).fillRect(0, y, width, bottom - y);
+        // Crêtes de vagues, décalées d'une couche à l'autre.
+        const gap = 24 * p;
+        const drift = ((t * (4 + i * 3)) % 24) * p;
+        for (let x = -gap; x < width + gap; x += gap) {
+          g.fillRect(Math.round((x + drift + i * 7 * p) / p) * p, y - p, 11 * p, p);
+        }
+      });
+      if (stacked && side === 'player') g.fillStyle(0x1c1420, 1).fillRect(0, mid - 2 * px, width, 3 * px);
+    }
+  }
+
+  private drawPicture(pixel: ShipView, side: Side, now: number): void {
+    const { px, zoom } = this;
+    const game = this.game_;
+    const v = this.view[side];
+    const { texture, image } = this.pictures[side][pixel === sideView ? 0 : 1];
+    pixel.draw(texture.context, game, side, now);
+    texture.refresh();
+    const swell = calm || game.paused ? 0 : Math.round(Math.sin(now / 900 + (side === 'enemy' ? 2 : 0)));
+    v.y += swell * zoom;
+    image.setVisible(true).setPosition(v.x, v.y).setScale(zoom);
+
+    for (const r of game.combat.ships[side].rooms) {
+      if (!pixel.allDecks && deckOf(r.index) !== game.deck[side]) continue;
+      if (r.kind !== 'echelle') {
+        const at = pixel.label(r.index, side);
+        // La taille suit le navire, sans devenir illisible sur petit écran.
+        const size = Math.max(13 * px, Math.min(20 * px, 9 * zoom));
+        this.labels[side][r.index].setVisible(true).setText(ROOM_NAMES[r.kind]).setFontSize(size).setColor('#fff6dc')
+          .setStroke('#1c1420', 4 * px).setAlpha(1).setOrigin(0.5, 1).setPosition(v.x + at.x * zoom, v.y + at.y * zoom).setDepth(22);
+      }
+      const wet = !pixel.allDecks && r.water >= 1 ? `Eau ${Math.round(r.water)} %` : '';
+      const text = [r.hp <= 0 ? 'Hors service' : '', wet].filter(Boolean).join('\n');
+      if (!text) continue;
+      const m = pixel.middle(r.index, side);
+      this.notes[side][r.index].setVisible(true).setText(text).setFontSize(Math.max(13 * px, Math.min(18 * px, 8 * zoom)))
+        .setColor(r.hp <= 0 ? '#ff9a84' : '#ffffff').setStroke('#1c1420', 4 * px).setAlign('center').setOrigin(0.5)
+        .setPosition(v.x + m.x * zoom, v.y + (m.y + 3) * zoom).setDepth(22);
+    }
+  }
+
   private drawShip(side: Side, now: number): void {
     const { g, px } = this;
     const ship = this.game_.combat.ships[side];
@@ -158,7 +286,7 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(wood.hull, 1);
     outline(0);
 
-    for (let i = 0; i < ROOMS_PER_DECK; i++) this.drawRoom(side, ship, ship.rooms[deck * ROOMS_PER_DECK + i], i, now);
+    for (let i = 0; i < ROOMS_PER_DECK; i++) this.drawRoom(side, ship, ship.rooms[deck * ROOMS_PER_DECK + i], deck * ROOMS_PER_DECK + i, now);
     ship.crew.forEach((c) => this.drawCrew(side, c, now));
   }
 
@@ -177,12 +305,13 @@ export class BattleScene extends Phaser.Scene {
 
     const small = b.w < 90 * px;
     const label = this.labels[side][slot];
-    label.setText(ROOM_NAMES[r.kind]).setFontSize((small ? 15 : 18) * px).setColor('#1c1420')
+    label.setVisible(true).setText(ROOM_NAMES[r.kind]).setFontSize((small ? 15 : 18) * px).setColor('#1c1420')
+      .setStroke('#1c1420', 0).setOrigin(0).setDepth(3)
       .setPosition(b.x + 5 * px, b.y + 3 * px).setAlpha(isPost ? 1 : 0.75);
 
     const icon = this.icons[side][slot];
     const size = Math.max(1, Math.floor(Math.min(b.w * 0.42, b.h * 0.34) / 10));
-    icon.setTexture(r.kind).setScale(size).setPosition(b.x + b.w / 2, b.y + b.h * 0.4)
+    icon.setVisible(true).setTexture(r.kind).setScale(size).setPosition(b.x + b.w / 2, b.y + b.h * 0.4)
       .setAlpha(active || !isPost || (r.kind === 'infirmerie' && r.hp > 0) ? 1 : 0.4);
 
     // Points de résistance, sous le nom de la salle.
@@ -231,7 +360,7 @@ export class BattleScene extends Phaser.Scene {
     const job = jobs.find(([on]) => on);
     let text = job?.[1] ?? '';
     if (r.water >= 1) text = `${text}\nEau ${Math.round(r.water)} %`.trim();
-    this.notes[side][slot].setText(text).setFontSize((small ? 16 : 18) * px).setStroke('#1c1420', 4 * px)
+    this.notes[side][slot].setVisible(true).setColor('#ffffff').setOrigin(0.5, 1).setText(text).setFontSize((small ? 16 : 18) * px).setStroke('#1c1420', 4 * px)
       .setWordWrapWidth(b.w).setAlign('center').setPosition(b.x + b.w / 2, b.y + b.h - 8 * px).setDepth(22);
     if (job && job[2] > 0) this.bar(b.x + 5 * px, b.y + b.h - 7 * px, b.w - 10 * px, job[2], 0xffd23e);
 
@@ -316,6 +445,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private spot(side: Side, room: number): { x: number; y: number } {
+    const pixel = this.pixelView();
+    if (pixel && (pixel.allDecks || deckOf(room) === this.game_.deck[side])) {
+      const m = pixel.middle(room, side);
+      const v = this.view[side];
+      return { x: v.x + m.x * this.zoom, y: v.y + m.y * this.zoom };
+    }
     if (deckOf(room) !== this.game_.deck[side]) return this.center(side);
     const b = this.roomBox(side, room);
     return { x: b.x + b.w / 2, y: b.y + b.h * 0.45 };
@@ -324,14 +459,14 @@ export class BattleScene extends Phaser.Scene {
   private drawShots(): void {
     const { over, px } = this;
     for (const s of this.game_.combat.shots) {
-      const from = this.center(s.from);
+      const from = this.game_.view === 'cote' ? this.spot(s.from, 5) : this.center(s.from);
       const to = this.spot(s.from === 'player' ? 'enemy' : 'player', s.target);
       const x = from.x + (to.x - from.x) * s.t;
       const y = from.y + (to.y - from.y) * s.t;
       const lift = Math.sin(s.t * Math.PI);
       const r = (5 + lift * 6) * px;
-      over.fillStyle(0x1c1420, 0.25).fillEllipse(x, y + lift * 18 * px, r * 2, r);
-      const top = y - lift * 14 * px;
+      if (this.game_.view !== 'cote') over.fillStyle(0x1c1420, 0.25).fillEllipse(x, y + lift * 18 * px, r * 2, r);
+      const top = y - lift * (this.game_.view === 'cote' ? 60 : 14) * px;
       over.fillStyle(0x1c1420, 1).fillCircle(x, top, r);
       over.fillStyle(0xfff6dc, 0.8).fillCircle(x - r * 0.3, top - r * 0.3, r * 0.25);
       if (s.def.id === 'chaines') {
@@ -345,13 +480,13 @@ export class BattleScene extends Phaser.Scene {
 
   private react(e: GameEvent): void {
     if (e.type === 'tir') {
-      const c = this.center(e.side);
+      const c = this.game_.view === 'cote' ? this.spot(e.side, 5) : this.center(e.side);
       this.puff(c.x, c.y, 0xe9e2d6, 8);
     } else if (e.type === 'impact') {
       const at = this.spot(e.side, e.room);
       this.puff(at.x, at.y, 0xf2a03d, 12);
       this.puff(at.x, at.y, 0x7a4a2a, 8);
-      const seen = deckOf(e.room) === this.game_.deck[e.side];
+      const seen = this.game_.view === 'cote' || deckOf(e.room) === this.game_.deck[e.side];
       this.float(at.x, at.y, seen ? 'Touché !' : `Touché : étage ${deckOf(e.room) + 1}`, '#ffd23e');
       if (e.side === 'player' && !calm) this.cameras.main.shake(180, 0.006);
     } else if (e.type === 'rate') {

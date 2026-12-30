@@ -4,12 +4,16 @@ import { ENEMY_SHIP, LAYOUT, PLAYER_SHIP } from '../sim/data';
 
 export const DT = 1 / 60;
 
+export type ViewName = 'cote' | 'iso' | 'dessus';
+export const VIEW_NAMES: Record<ViewName, string> = { cote: 'Côté', iso: 'Iso', dessus: 'Dessus' };
+
 /** État partagé entre la scène et l'interface : le combat, la sélection et les étages affichés. */
 export class Game {
   combat!: Combat;
   private ai!: Ai;
   private lag = 0;
   paused = true;
+  view: ViewName = 'cote';
   crew: number | null = null;
   cannon: number | null = null;
   deck: Record<Side, number> = { player: 0, enemy: 1 };

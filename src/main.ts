@@ -10,6 +10,7 @@ async function start(): Promise<void> {
   await document.fonts.load('16px "Jersey 15"').catch(() => []);
   const game = new Game();
   const hud = new Hud(game);
+  const scene = new BattleScene(game, hud);
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'mer',
@@ -18,13 +19,13 @@ async function start(): Promise<void> {
     banner: false,
     audio: { noAudio: true },
     scale: { mode: Phaser.Scale.NONE, width: innerWidth * dpr(), height: innerHeight * dpr(), zoom: 1 / dpr() },
-    scene: new BattleScene(game, hud),
+    scene,
   });
   addEventListener('resize', () => {
     phaser.scale.setZoom(1 / dpr());
     phaser.scale.resize(innerWidth * dpr(), innerHeight * dpr());
   });
-  if (import.meta.env.DEV) Object.assign(window, { jeu: game });
+  if (import.meta.env.DEV) Object.assign(window, { jeu: game, scene });
 }
 
 void start();
