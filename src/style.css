@@ -24,10 +24,6 @@ button[aria-pressed=true], button.actif { background: var(--or); color: var(--nu
 header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; padding: 4px 8px; background: var(--bois); border-bottom: 3px solid var(--nuit); }
 .commandes { display: flex; gap: 6px; }
 .commandes button { padding: 0 10px; min-width: 80px; white-space: nowrap; }
-#vue { min-width: 104px; }
-body[data-vue=cote] nav, body[data-vue=cote] .etage { display: none; }
-.choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-dialog .choix button { margin: 4px 0; padding: 0 14px; }
 .etat b { display: block; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ennemi { text-align: right; }
 .jauge { position: relative; height: 18px; background: var(--nuit); border: 2px solid var(--nuit); overflow: hidden; }
@@ -35,16 +31,10 @@ dialog .choix button { margin: 4px 0; padding: 0 14px; }
 .ennemi .jauge i { transform-origin: right; }
 .jauge span { position: relative; display: block; text-align: center; font-size: 16px; line-height: 14px; }
 
-main { flex: 1; display: flex; min-height: 0; }
-.navire { flex: 1; display: flex; gap: 12px; padding: 6px 14px 6px 8px; min-height: 0; }
-.navire nav { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-.navire nav button { position: relative; width: 46px; padding: 0; font-size: 26px; }
-.navire nav em { position: absolute; left: calc(100% - 13px); top: -4px; z-index: 1; display: flex; flex-direction: column; }
-.navire nav img { width: 20px; height: 20px; padding: 2px; background: var(--nuit); image-rendering: pixelated; }
-.vue { flex: 1; }
-.etage { text-align: center; font-size: 20px; text-shadow: 0 2px var(--nuit); }
+main { position: relative; flex: 1; display: flex; min-height: 0; }
+.navire { flex: 1; margin: 2px 6px; }
 
-#message { min-height: 26px; padding: 3px 10px; text-align: center; text-shadow: 0 2px var(--nuit); font-size: 20px; }
+#message { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 10px; text-align: center; text-shadow: 0 2px var(--nuit), 2px 0 var(--nuit), -2px 0 var(--nuit), 0 -2px var(--nuit); font-size: 20px; }
 footer { display: flex; gap: 10px; padding: 5px 8px; background: var(--bois); border-top: 3px solid var(--nuit); }
 #equipage, #canons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
 #equipage { flex: 3; }
@@ -77,12 +67,9 @@ dialog button { display: block; margin: 12px auto 2px; padding: 0 22px; font-siz
   main { flex-direction: column-reverse; }
   footer { flex-direction: column; gap: 5px; }
   #equipage, #canons { flex: none; }
-  .commandes { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
-  .commandes button { min-width: 74px; padding: 0 6px; }
-  #vue { grid-column: 1 / -1; }
+  .commandes { flex-direction: column; gap: 3px; }
 }
 @media (orientation: portrait) and (max-width: 520px) {
-  .navire { gap: 2px; padding: 4px 4px 4px 6px; }
   #equipage .carte { gap: 4px; padding: 3px 4px; }
   #equipage canvas { width: 24px; }
 }
@@ -90,7 +77,6 @@ dialog button { display: block; margin: 12px auto 2px; padding: 0 22px; font-siz
   header { padding: 2px 8px; }
   dialog h1 { font-size: 34px; }
   dialog p, dialog li { font-size: 15px; line-height: 1.3; }
-  #message { min-height: 22px; font-size: 18px; padding: 1px 10px; }
+  #message { font-size: 18px; padding: 1px 10px; }
   .carte canvas, .carte > img { width: 24px; }
-  .etage { font-size: 18px; }
 }

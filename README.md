@@ -17,7 +17,7 @@ npm run build        # produit dist/index.html, un fichier unique
 ## Organisation
 
 - `src/sim/` : règles du combat, sans affichage. Les valeurs à régler sont dans `data.ts`.
-- `src/ui/` : scène Phaser (`scene.ts`), vues de côté et isométrique (`vues.ts`), interface (`hud.ts`), dessins provisoires (`pixels.ts`).
+- `src/ui/` : scène Phaser (`scene.ts`), dessin des navires (`navire.ts`), interface (`hud.ts`), dessins provisoires (`pixels.ts`).
 
 Clavier : `Espace` pause, `1` à `3` marins, `4` et `5` canons, `Échap` annule.
 

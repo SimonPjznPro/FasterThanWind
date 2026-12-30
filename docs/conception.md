@@ -8,7 +8,7 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 | Sujet | Décision |
 |---|---|
 | Combat | Temps réel avec pause, ordres possibles pendant la pause |
-| Vue | **À trancher** : de côté, isométrique ou de dessus. Les trois sont jouables dans le prototype |
+| Vue | De côté, navire en coupe, tous les étages visibles (vues de dessus et isométrique essayées puis écartées) |
 | Univers | Pirates fantastiques, plusieurs races |
 | Graphismes | Pixel art, 2 textures maximum |
 | Énergie | Aucune : le nombre de marins est la limite |
@@ -52,7 +52,7 @@ Toutes les valeurs chiffrées sont des points de départ, à régler en jouant.
 | Seconde cale | Salles rares, réserves | Grands navires |
 
 - Les étages sont reliés par des échelles, qui sont des points de passage obligés.
-- Le tir vise une salle précise. L'étage ennemi affiché est celui qu'on vise.
+- Le tir vise une salle précise.
 - Le nombre de salles est limité par navire : il faut choisir une stratégie.
 
 ### Eau
@@ -163,10 +163,10 @@ On progresse en pratiquant : novice, confirmé, puis maître avec un choix défi
 ## 8. Interface
 
 - **Paysage** : navires côte à côte. **Portrait** : ennemi en haut, joueur en bas.
-- Boutons d'étage superposés à gauche de chaque navire, avec alertes : feu, eau, intrus, blessé.
-- Portraits de l'équipage toujours visibles avec PV et étage. Toucher un portrait affiche son étage.
-- Ordre : toucher un marin, changer d'étage si besoin, toucher la salle.
-- Tir : toucher un canon, choisir l'étage ennemi, toucher la salle. Tir automatique activable.
+- Tous les étages sont visibles en même temps. Au-delà de 3 étages, prévoir un zoom sur petit écran.
+- Portraits de l'équipage toujours visibles avec PV et activité.
+- Ordre : toucher un marin, puis la salle.
+- Tir : toucher un canon, puis la salle ennemie. Tir automatique activable.
 - Gros bouton de pause, barre d'espace sur PC. Pause automatique si l'application perd le focus.
 - Aucune action réservée au survol ou au clic droit. Zones tactiles de 44 px minimum.
 
@@ -202,7 +202,7 @@ Hors périmètre : abordage, volière, salles rares, maîtrise, carte, sauvegard
 | Fuite | 40 s, barre et voiles occupées |
 
 **Critères de réussite** : règles comprises sans explication longue, au moins un choix difficile
-par combat, combat lisible sur téléphone malgré l'étage caché, envie de relancer.
+par combat, combat lisible sur téléphone, envie de relancer.
 
 ## 10. Graphismes
 

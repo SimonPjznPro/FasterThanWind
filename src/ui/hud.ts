@@ -1,6 +1,6 @@
-import { Crew, GameEvent, deckOf } from '../sim/combat';
-import { DECK_NAMES, LAYOUT, ROOM_NAMES } from '../sim/data';
-import { Game, VIEW_NAMES, ViewName } from './game';
+import { Crew, GameEvent } from '../sim/combat';
+import { LAYOUT, ROOM_NAMES } from '../sim/data';
+import { Game } from './game';
 import { IconName, iconUrl, pirate } from './pixels';
 
 const $ = <E extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<E>(sel)!;
@@ -25,15 +25,6 @@ export class Hud {
       const ship = game.combat.ships[side];
       $(`#etat-${side}`).innerHTML = `<b></b><div class="jauge"><i></i><span></span></div>`;
       $(`#etat-${side} b`).textContent = ship.name;
-      const nav = $(`#navire-${side} nav`);
-      DECK_NAMES.forEach((name, d) => {
-        const b = document.createElement('button');
-        b.setAttribute('aria-label', name);
-        b.innerHTML = `<span>${d + 1}</span><em>${(['feu', 'eau', 'blesse'] as IconName[])
-          .map((i) => `<img class="${i}" src="${iconUrl(i)}" alt="${i}" hidden>`).join('')}</em>`;
-        b.onclick = () => { game.deck[side] = d; };
-        nav.append(b);
-      });
     }
     game.combat.ships.player.crew.forEach((c) => {
       const b = document.createElement('button');
@@ -41,10 +32,7 @@ export class Hud {
       b.innerHTML = '<div><b></b><small></small><div class="jauge pv"><i></i></div></div>';
       b.prepend(pirate('player', c.id, 0));
       $('b', b).textContent = c.name;
-      b.onclick = () => {
-        game.selectCrew(c.id);
-        game.deck.player = deckOf(game.combat.ships.player.crew[c.id].room);
-      };
+      b.onclick = () => game.selectCrew(c.id);
       $('#equipage').append(b);
     });
     game.combat.ships.player.cannons.forEach((c, i) => {
@@ -57,10 +45,6 @@ export class Hud {
     });
     $('#pause').onclick = () => game.togglePause();
     $('#fuir').onclick = () => this.flee();
-    $('#vue').onclick = () => {
-      const all = Object.keys(VIEW_NAMES) as ViewName[];
-      game.view = all[(all.indexOf(game.view) + 1) % all.length];
-    };
     addEventListener('keydown', (e) => this.key(e));
     addEventListener('blur', () => this.autoPause());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause(); });
@@ -101,7 +85,7 @@ export class Hud {
     const { game } = this;
     if (e.type === 'fin') {
       game.crew = game.cannon = null;
-      setTimeout(() => this.ending(), 1200);
+      setTimeout(() => this.ending(), e.result === 'fuite' ? 900 : 2900);
       return;
     }
     if (e.side !== 'player' || !('room' in e)) {
@@ -109,7 +93,7 @@ export class Hud {
       if (e.type === 'hors-service' && e.side === 'enemy') game.say(`Leur salle « ${ROOM_NAMES[LAYOUT[e.room]]} » est hors service !`);
       return;
     }
-    const place = `${ROOM_NAMES[LAYOUT[e.room]]} (étage ${deckOf(e.room) + 1})`;
+    const place = `${ROOM_NAMES[LAYOUT[e.room]]}`;
     switch (e.type) {
       case 'feu': return game.say(`Ça sent le roussi : ${place} !`);
       case 'breche': return game.say(`On prend l'eau : ${place} !`);
@@ -129,15 +113,6 @@ export class Hud {
       const ship = combat.ships[side];
       setBar($(`#etat-${side} i`), ship.hull / ship.maxHull);
       setText($(`#etat-${side} span`), `Coque ${ship.hull} / ${ship.maxHull}`);
-      setText($(`#navire-${side} .etage`), DECK_NAMES[game.deck[side]]);
-      $(`#navire-${side} nav`).childNodes.forEach((n, d) => {
-        const b = n as HTMLElement;
-        b.setAttribute('aria-pressed', String(game.deck[side] === d));
-        const rooms = ship.rooms.filter((r) => deckOf(r.index) === d);
-        $('.feu', b).hidden = !rooms.some((r) => r.fire);
-        $('.eau', b).hidden = !rooms.some((r) => r.water >= 15 || r.breaches);
-        $('.blesse', b).hidden = !ship.crew.some((c) => c.task === 'a-terre' && deckOf(c.room) === d);
-      });
     }
     const cards = $$cards();
     const me = combat.ships.player;
@@ -146,7 +121,7 @@ export class Hud {
       b.setAttribute('aria-pressed', String(game.crew === c.id));
       b.dataset.etat = c.task;
       const room = ROOM_NAMES[LAYOUT[c.room]];
-      setText($('small', b), c.task === 'poste' ? `${deckOf(c.room) + 1} · ${room}`
+      setText($('small', b), c.task === 'poste' ? room
         : c.task === 'a-terre' ? `À terre ! ${Math.ceil(c.downLeft)} s` : WORK[c.task]);
       setBar($('i', b), c.hp / 100);
       $('i', b).className = c.hp < 35 ? 'critique' : '';
@@ -155,13 +130,11 @@ export class Hud {
     me.cannons.forEach((c, i) => {
       const b = cards[me.crew.length + i];
       b.setAttribute('aria-pressed', String(game.cannon === i));
-      const target = c.target === null ? 'Choisir une cible' : `→ ${ROOM_NAMES[LAYOUT[c.target]]}`;
+      const target = c.target === null ? 'Sans cible' : `→ ${ROOM_NAMES[LAYOUT[c.target]]}`;
       setText($('small', b), loaded ? target : 'Inactif');
       b.dataset.etat = c.target === null ? 'sans-cible' : '';
       setBar($('i', b), c.charge);
     });
-    if (document.body.dataset.vue !== game.view) document.body.dataset.vue = game.view;
-    setText($('#vue'), `Vue : ${VIEW_NAMES[game.view]}`);
     setText($('#pause'), game.paused ? 'Reprendre' : 'Pause');
     $('#pause').classList.toggle('actif', game.paused);
     setText($('#fuir'), combat.fleeing || combat.flee > 0 ? `Fuite ${Math.floor(combat.flee * 100)} %` : 'Fuir');
@@ -184,17 +157,9 @@ export class Hud {
       <ul>
         <li><b>Déplacer :</b> touche un marin, puis une salle. Il y répare tout, mais rien ailleurs.</li>
         <li><b>Tirer :</b> touche un canon, puis une salle ennemie. Il faut un marin à la batterie.</li>
-        <li><b>Changer d'étage :</b> inutile en vue de côté, tout est visible. Ailleurs, utilise les boutons 1, 2, 3.</li>
         <li><b>Survivre :</b> l'eau descend dans la cale, le feu grimpe. La pause est ton amie.</li>
       </ul>
-      <p><b>Avec quelle vue veux-tu jouer ?</b> Le bouton « Vue » permet d'en changer à tout moment.</p>
-      <div class="choix"><button data-vue="cote">De côté</button><button data-vue="iso">Isométrique</button><button data-vue="dessus">De dessus</button></div>`, () => {});
-    document.querySelectorAll<HTMLElement>('#panneau [data-vue]').forEach((b) => {
-      b.onclick = () => {
-        this.game.view = b.dataset.vue as ViewName;
-        $<HTMLDialogElement>('#panneau').close();
-      };
-    });
+      <button>Larguer les amarres</button>`, () => {});
   }
 
   private ending(): void {

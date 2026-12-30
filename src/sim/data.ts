@@ -12,7 +12,6 @@ export const ROOM_NAMES: Record<RoomKind, string> = {
   echelle: 'Échelle',
 };
 
-export const DECK_NAMES = ['Pont principal', 'Pont inférieur', 'Cale'];
 export const ROOMS_PER_DECK = 3;
 
 /** Trois salles par étage, de la poupe à la proue. L'échelle est au milieu. */
