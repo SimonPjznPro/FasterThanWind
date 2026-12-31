@@ -139,26 +139,36 @@ Contre-mesures : le perroquet intercepte aussi les grenades, le pierrier peut as
 - À 0 PV, il est à terre 15 s. Un allié dans la salle peut le relever, sinon il meurt.
 
 ### Races
+Réglages dans `src/sim/equipage.ts`.
+
 | Race | Force | Faiblesse |
 |---|---|---|
-| Humain | Apprend plus vite | Aucune |
-| Nain | Répare vite, résiste au feu | Lent |
-| Elfe | Précis au canon | Fragile |
-| Orc | Redoutable en combat | Soigne et répare mal |
-| Homme-poisson | Respire sous l'eau, lié au talisman | Craint le feu |
+| Humain | Apprend 50 % plus vite | Aucune |
+| Nain | Répare 50 % plus vite, craint peu le feu | Marche 30 % moins vite |
+| Elfe | Retire 10 % d'esquive à la cible | 75 PV |
+| Orc | 140 PV, et bonus d'abordage à venir | Répare et soigne mal |
+| Homme-poisson | Travaille sous l'eau sans se noyer, lié au talisman | Brûle deux fois plus vite |
 
-Les races ouvrent aussi des choix spéciaux dans les événements.
+Les races ouvriront aussi des choix spéciaux dans les événements.
 
 ### Maîtrise
-On progresse en pratiquant : novice, confirmé, puis maître avec un choix définitif.
+On progresse en pratiquant : novice, confirmé, puis maître avec un choix définitif, fait entre deux combats.
+Seuils réglés pour une traversée de 8 combats, à remonter quand les parties seront plus longues.
 
-| Métier | Progresse avec | Confirmé / maître | Choix du maître |
-|---|---|---|---|
-| Canonnier | Tirs | 60 / 180 | Tir double **ou** tir précis |
-| Capitaine | Esquives | 20 / 60 | Manœuvre d'urgence **ou** fuite rapide |
-| Charpentier | Réparations | 15 / 45 | Réparation express **ou** renforcement de salle |
-| Médecin | PV soignés | 300 / 900 | Relève à distance **ou** équipage plus résistant |
-| Combattant | Ennemis vaincus | 3 / 8 | Assaut **ou** garde |
+| Métier | Progresse avec | Seuils | Confirmé | Choix du maître |
+|---|---|---|---|---|
+| Canonnier | Tirs | 25 / 80 | Recharge +20 % | Tir double **ou** tir précis |
+| Capitaine | Esquives, à la barre ou aux voiles | 5 / 14 | Esquive +5 % | Manœuvre d'urgence **ou** fuite rapide |
+| Charpentier | Réparations et pompage | 10 / 30 | Travail +30 % | Réparation express **ou** renforcement |
+| Médecin | PV soignés aux autres | 120 / 400 | Soins +50 % | Relève à distance **ou** équipage endurci |
+| Combattant | Ennemis vaincus | avec l'abordage | | Assaut **ou** garde |
+
+Un médecin à son poste soigne tout l'équipage à distance : l'infirmerie devient un vrai poste à tenir.
+
+### Traversée d'essai
+En attendant la carte : 8 combats de suite avec le même équipage, sauvegardés dans le navigateur.
+La coque récupère 12 points après une victoire, 4 après une fuite. Un mort est remplacé par un novice.
+Les ennemis gagnent de la coque à chaque combat, sont confirmés au 4e et maîtres au 7e.
 
 ## 8. Interface
 
@@ -173,7 +183,7 @@ On progresse en pratiquant : novice, confirmé, puis maître avec un choix défi
 ## 9. Prototype : un seul combat
 
 Objectif : vérifier que gérer trop de postes avec trop peu de marins est amusant.
-Hors périmètre : abordage, volière, salles rares, maîtrise, carte, sauvegarde.
+Hors périmètre : abordage, volière, salles rares, carte. Races et maîtrise ont été ajoutées ensuite (section 7).
 
 - **Navires** : pont principal (barre, voiles), pont inférieur (canons, infirmerie),
   cale (pompe, atelier). Une salle vide avec échelle à chaque étage.
@@ -226,8 +236,8 @@ par combat, combat lisible sur téléphone, envie de relancer.
 ## 12. Étapes
 
 1. Prototype d'un combat (section 9).
-2. Maîtrise, races, nouveaux canons et talisman.
-3. Carte, événements, ports et sauvegarde.
+2. Races et maîtrise (fait), puis nouveaux canons et talisman.
+3. Carte, événements, ports et **histoire du monde** (section 14).
 4. Volière, abordage et salles rares.
 5. Boss et partie complète.
 6. Graphismes définitifs, son, équilibrage et déblocages.
@@ -246,7 +256,24 @@ par combat, combat lisible sur téléphone, envie de relancer.
 
 Ces chiffres comparent des stratégies entre elles, ils ne disent pas si le combat est amusant.
 
-## 14. Questions ouvertes
+Traversées complètes de 8 combats, 60 par équipage, l'automate visant la batterie deux fois sur trois :
+38 à 48 % de réussite selon les races. Aucune ne domine nettement.
+
+## 14. Histoire et monde (à écrire avec la carte)
+
+Demande : un lore complet du monde exploré, sur le ton second degré du jeu. À couvrir :
+
+- **Le monde** : ses mers, ses îles, et pourquoi tout le monde vit sur l'eau.
+- **La flotte fantôme** : d'où viennent les squelettes, ce qu'ils veulent, pourquoi ils nous poursuivent.
+- **Les peuples** : origine, rivalités et clichés assumés des cinq races.
+- **Les Abysses** : le talisman, la corne de narval, le vaudou et leur lien avec les hommes-poissons.
+- **Les capitaines légendaires** : pourquoi Barbe Noire, Colomb et les autres sont encore là.
+- **Le but du voyage** : ce que cherche l'équipage, et ce qui l'attend après le boss.
+
+L'histoire se découvre par fragments dans les événements, les ports et les épaves, sans longs textes imposés.
+Un journal de bord regroupe ce qui a été trouvé d'une partie à l'autre.
+
+## 15. Questions ouvertes
 
 - Quels navires de départ à débloquer ?
 - Le combat est-il assez tendu pour un joueur humain ? Viser la batterie reste-t-il trop fort ?

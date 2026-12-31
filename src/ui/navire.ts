@@ -69,7 +69,7 @@ function memo(key: string, make: () => HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 const icon = (name: IconName) => memo(name, () => paint(ICONS[name]));
-const sailor = (side: Side, id: number, step: 0 | 1) => memo(`${side}${id}${step}`, () => pirate(side, id, step));
+const sailor = (side: Side, c: Crew, step: 0 | 1) => memo(`${side}${c.race}${c.id}${step}`, () => pirate(side, c.race, c.id, step));
 
 function canvas(w: number, h: number, draw: (g: Ctx) => void): HTMLCanvasElement {
   const cv = document.createElement('canvas');
@@ -83,7 +83,7 @@ function drawSailor(g: Ctx, game: Game, side: Side, c: Crew, at: Pt, now: number
   const run = !game.paused;
   const walking = c.task === 'marche' && run;
   const busy = ['feu', 'breche', 'repare', 'releve'].includes(c.task) && run;
-  const img = sailor(side, c.id, walking && Math.floor(now / 130) % 2 ? 1 : 0);
+  const img = sailor(side, c, walking && Math.floor(now / 130) % 2 ? 1 : 0);
   const x = Math.round(at.x);
   const y = Math.round(at.y) - (busy ? Math.floor(now / 150) % 2 : 0);
   g.save();
@@ -97,9 +97,9 @@ function drawSailor(g: Ctx, game: Game, side: Side, c: Crew, at: Pt, now: number
   }
   g.restore();
   const down = c.task === 'a-terre';
-  if (down || c.hp < T.crewHp) {
+  if (down || c.hp < c.maxHp) {
     rect(g, x - 6, y - 17, 12, 3, '#1c1420');
-    const ratio = down ? c.downLeft / T.downTime : c.hp / T.crewHp;
+    const ratio = down ? c.downLeft / T.downTime : c.hp / c.maxHp;
     rect(g, x - 5, y - 16, Math.max(1, 10 * ratio), 1, down || c.hp < 35 ? '#ff5a46' : '#7fd069');
   }
   if (side === 'player' && game.crew === c.id) {

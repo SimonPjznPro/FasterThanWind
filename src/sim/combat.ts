@@ -1,4 +1,5 @@
 import { CannonDef, LAYOUT, ROOMS_PER_DECK, RoomKind, ShipDef, T } from './data';
+import { CrewDef, Job, JOB_DEFS, RACES, hasPerk, levelOf } from './equipage';
 import { Rng } from './rng';
 
 export type Side = 'player' | 'enemy';
@@ -20,10 +21,10 @@ export interface Room {
   repairProgress: number;
 }
 
-export interface Crew {
+export interface Crew extends CrewDef {
   id: number;
-  name: string;
   hp: number;
+  maxHp: number;
   room: number;
   /** Salles restant à traverser ; path[0] est la prochaine. */
   path: number[];
@@ -49,6 +50,8 @@ export interface Ship {
   crew: Crew[];
   cannons: Cannon[];
   floodTimer: number;
+  /** Attente avant la prochaine manœuvre d'urgence. */
+  emergency: number;
 }
 
 export interface Shot {
@@ -56,13 +59,17 @@ export interface Shot {
   from: Side;
   def: CannonDef;
   target: number;
+  /** Négatif tant que le boulet n'est pas parti (second coup d'un tir double). */
   t: number;
+  aim: number;
+  precise: boolean;
 }
 
 export type GameEvent =
   | { type: 'tir'; side: Side; shot: number }
   | { type: 'impact' | 'rate' | 'breche' | 'feu' | 'feu-eteint' | 'breche-bouchee' | 'hors-service' | 'reparee'; side: Side; room: number }
   | { type: 'a-terre' | 'mort' | 'releve'; side: Side; room: number; name: string }
+  | { type: 'niveau'; side: Side; name: string; job: Job; level: 1 | 2 }
   | { type: 'coque-inondee'; side: Side }
   | { type: 'fin'; result: Result };
 
@@ -106,7 +113,7 @@ export function findPath(from: number, to: number): number[] {
   return [];
 }
 
-function makeShip(side: Side, def: ShipDef): Ship {
+function makeShip(side: Side, def: ShipDef, hull = def.hull): Ship {
   const posts = [
     LAYOUT.indexOf('batterie'),
     LAYOUT.indexOf('barre'),
@@ -115,7 +122,7 @@ function makeShip(side: Side, def: ShipDef): Ship {
   return {
     side,
     name: def.name,
-    hull: def.hull,
+    hull,
     maxHull: def.hull,
     rooms: LAYOUT.map((kind, index) => ({
       index, kind,
@@ -124,12 +131,14 @@ function makeShip(side: Side, def: ShipDef): Ship {
       water: 0, breaches: 0, fire: false,
       fireAge: 0, fireProgress: 0, breachProgress: 0, repairProgress: 0,
     })),
-    crew: def.crew.map((name, id) => ({
-      id, name, hp: T.crewHp, room: posts[id % posts.length], path: [], step: 0,
+    crew: def.crew.map((c, id) => ({
+      ...c, xp: { ...c.xp }, perks: { ...c.perks },
+      id, hp: RACES[c.race].hp, maxHp: RACES[c.race].hp, room: posts[id % posts.length], path: [], step: 0,
       task: 'poste', downLeft: 0, revive: 0,
     })),
     cannons: def.cannons.map((d) => ({ def: d, charge: 0, target: null })),
     floodTimer: 0,
+    emergency: 0,
   };
 }
 
@@ -146,9 +155,9 @@ export class Combat {
   private events: GameEvent[] = [];
   private nextShot = 1;
 
-  constructor(seed: number, player: ShipDef, enemy: ShipDef) {
+  constructor(seed: number, player: ShipDef, enemy: ShipDef, playerHull?: number) {
     this.rng = new Rng(seed);
-    this.ships = { player: makeShip('player', player), enemy: makeShip('enemy', enemy) };
+    this.ships = { player: makeShip('player', player, playerHull), enemy: makeShip('enemy', enemy) };
   }
 
   /** Renvoie puis vide les événements survenus depuis le dernier appel. */
@@ -188,16 +197,35 @@ export class Combat {
 
   // ---- Lecture ----
 
-  /** Une salle est active si elle est en état et tenue par un marin à son poste. */
-  manned(ship: Ship, kind: RoomKind): boolean {
+  /** Marins qui font tourner une salle : elle doit être en état, et hors de l'eau sauf pour un homme-poisson. */
+  posted(ship: Ship, kind: RoomKind): Crew[] {
     const r = ship.rooms[LAYOUT.indexOf(kind)];
-    return r.hp > 0 && r.water < 100 && ship.crew.some((c) => c.room === r.index && c.task === 'poste');
+    if (r.hp <= 0) return [];
+    return ship.crew.filter((c) => c.room === r.index && c.task === 'poste' && (r.water < 100 || RACES[c.race].amphibious));
+  }
+
+  manned(ship: Ship, kind: RoomKind): boolean {
+    return this.posted(ship, kind).length > 0;
   }
 
   evasion(ship: Ship): number {
-    return T.baseEvasion
-      + (this.manned(ship, 'barre') ? T.postEvasion : 0)
-      + (this.manned(ship, 'voiles') ? T.postEvasion : 0);
+    let total = T.baseEvasion;
+    for (const kind of ['barre', 'voiles'] as const) {
+      const crew = this.posted(ship, kind);
+      if (crew.length) total += T.postEvasion;
+      if (crew.some((c) => levelOf(c, 'capitaine'))) total += T.masterEvasion;
+    }
+    return total;
+  }
+
+  private gain(ship: Ship, c: Crew, job: Job, amount: number): void {
+    const before = c.xp[job];
+    c.xp[job] += amount * RACES[c.race].learn;
+    JOB_DEFS[job].levels.forEach((need, i) => {
+      if (before < need && c.xp[job] >= need) {
+        this.events.push({ type: 'niveau', side: ship.side, name: c.name, job, level: i ? 2 : 1 });
+      }
+    });
   }
 
   // ---- Simulation ----
@@ -211,6 +239,7 @@ export class Combat {
       this.stepFire(ship, dt);
       this.stepWater(ship, dt);
       this.stepCannons(ship, dt);
+      ship.emergency -= dt;
     }
     this.stepShots(dt);
     this.stepFlee(dt);
@@ -221,6 +250,9 @@ export class Combat {
     // Tâches d'abord, pour que « occupé » soit juste pour tout le monde.
     for (const c of ship.crew) if (isUp(c)) c.task = this.chooseTask(ship, c);
     const workshop = this.manned(ship, 'atelier') ? T.workshopBonus : 1;
+    const doctors = this.posted(ship, 'infirmerie');
+    for (const d of doctors) this.stepDoctor(ship, d, dt);
+    const remote = doctors.some((d) => hasPerk(d, 'distance'));
 
     for (const c of ship.crew) {
       if (c.task === 'mort') continue;
@@ -228,19 +260,21 @@ export class Combat {
       if (c.task === 'a-terre') {
         // Le compte à rebours s'arrête tant qu'un allié s'occupe du blessé.
         const helped = ship.crew.some((o) => o.task === 'releve' && o.room === c.room);
-        if (!helped) c.downLeft -= dt;
+        if (!helped && !remote) c.downLeft -= dt;
         if (c.downLeft <= 0) {
           c.task = 'mort';
           this.events.push({ type: 'mort', side: ship.side, room: c.room, name: c.name });
         }
         continue;
       }
-      const speed = room.water >= T.wetLevel ? T.wetSlow : 1;
-      const work = dt * speed;
+      const race = RACES[c.race];
+      const speed = room.water >= T.wetLevel && !race.amphibious ? T.wetSlow : 1;
+      const moved = dt * speed * race.walk;
+      const work = dt * speed * race.work * (levelOf(c, 'charpentier') ? T.masterWork : 1);
       switch (c.task) {
         case 'marche': {
           const ladder = deckOf(c.path[0]) !== deckOf(c.room);
-          c.step += work / (ladder ? T.ladder : T.walk);
+          c.step += moved / (ladder ? T.ladder : T.walk);
           if (c.step >= 1) {
             c.room = c.path.shift()!;
             c.step = 0;
@@ -250,25 +284,22 @@ export class Combat {
         case 'releve': {
           const down = ship.crew.find((o) => o.room === c.room && o.task === 'a-terre');
           if (!down) break;
-          down.revive += work;
-          if (down.revive >= T.reviveTime) {
-            down.hp = T.reviveHp;
-            down.task = 'repos';
-            down.path = [];
-            down.step = 0;
-            this.events.push({ type: 'releve', side: ship.side, room: c.room, name: down.name });
-          }
+          this.revive(ship, c, down, dt * speed);
           break;
         }
         case 'feu':
           room.fireProgress += work * workshop;
-          if (room.fire && room.fireProgress >= T.fireTime) this.extinguish(ship, room);
+          if (room.fire && room.fireProgress >= T.fireTime) {
+            this.extinguish(ship, room);
+            this.gain(ship, c, 'charpentier', 1);
+          }
           break;
         case 'breche':
           room.breachProgress += work * workshop;
           if (room.breaches > 0 && room.breachProgress >= T.breachTime) {
             room.breaches--;
             room.breachProgress = 0;
+            this.gain(ship, c, 'charpentier', 1);
             this.events.push({ type: 'breche-bouchee', side: ship.side, room: room.index });
           }
           break;
@@ -277,8 +308,9 @@ export class Combat {
           if (room.hp >= room.maxHp) break;
           room.repairProgress += work * workshop * (c.task === 'poste' ? T.workingRepair : 1);
           if (room.repairProgress >= T.repairTime) {
-            room.hp++;
+            room.hp = hasPerk(c, 'express') ? room.maxHp : room.hp + 1;
             room.repairProgress = 0;
+            this.gain(ship, c, 'charpentier', 1);
             this.events.push({ type: 'reparee', side: ship.side, room: room.index });
           }
           break;
@@ -286,11 +318,37 @@ export class Combat {
       // Dégâts et soins subis dans la salle.
       const here = ship.rooms[c.room];
       if (here.kind === 'infirmerie' && here.hp > 0 && c.task !== 'marche') {
-        c.hp = Math.min(T.crewHp, c.hp + T.medbayHps * dt);
+        c.hp = Math.min(c.maxHp, c.hp + T.medbayHps * dt);
       }
-      if (here.fire) this.hurt(ship, c, T.fireDps * dt);
-      if (here.water >= 100) this.hurt(ship, c, T.drownDps * dt);
+      if (here.fire) this.hurt(ship, c, T.fireDps * race.burn * dt);
+      if (here.water >= 100 && !race.amphibious) this.hurt(ship, c, T.drownDps * dt);
     }
+  }
+
+  /** Un médecin à son poste soigne tout l'équipage, même loin de l'infirmerie. */
+  private stepDoctor(ship: Ship, doctor: Crew, dt: number): void {
+    const care = RACES[doctor.race].care * (levelOf(doctor, 'medecin') ? T.masterCare : 1);
+    for (const c of ship.crew) {
+      if (c === doctor) continue;
+      if (c.task === 'a-terre' && hasPerk(doctor, 'distance')) {
+        this.revive(ship, doctor, c, dt);
+      } else if (isUp(c) && c.hp < c.maxHp) {
+        const healed = Math.min(c.maxHp - c.hp, T.doctorHps * care * dt);
+        c.hp += healed;
+        this.gain(ship, doctor, 'medecin', healed);
+      }
+    }
+  }
+
+  private revive(ship: Ship, by: Crew, down: Crew, dt: number): void {
+    down.revive += dt * RACES[by.race].care * (levelOf(by, 'medecin') ? T.masterCare : 1);
+    if (down.revive < T.reviveTime) return;
+    down.hp = T.reviveHp;
+    down.task = 'repos';
+    down.path = [];
+    down.step = 0;
+    this.gain(ship, by, 'medecin', T.reviveXp);
+    this.events.push({ type: 'releve', side: ship.side, room: down.room, name: down.name });
   }
 
   private chooseTask(ship: Ship, c: Crew): Task {
@@ -307,7 +365,7 @@ export class Combat {
 
   private hurt(ship: Ship, c: Crew, amount: number): void {
     if (!isUp(c)) return;
-    c.hp -= amount;
+    c.hp -= amount * (ship.crew.some((o) => isUp(o) && hasPerk(o, 'resistant')) ? T.toughCrew : 1);
     if (c.hp > 0) return;
     c.hp = 0;
     c.task = 'a-terre';
@@ -333,7 +391,7 @@ export class Combat {
   }
 
   private damageRoom(ship: Ship, room: Room, amount: number): void {
-    if (room.kind === 'echelle' || room.hp <= 0) return;
+    if (room.kind === 'echelle' || room.hp <= 0 || amount <= 0) return;
     room.hp = Math.max(0, room.hp - amount);
     if (room.hp === 0) this.events.push({ type: 'hors-service', side: ship.side, room: room.index });
   }
@@ -394,8 +452,10 @@ export class Combat {
     }
 
     // La pompe vide d'abord les étages du bas.
-    if (this.manned(ship, 'pompe')) {
-      let left = T.pumpFlow * dt;
+    const pumpers = this.posted(ship, 'pompe');
+    if (pumpers.length) {
+      const flow = T.pumpFlow * dt * (pumpers.some((c) => levelOf(c, 'charpentier')) ? T.masterWork : 1);
+      let left = flow;
       for (let d = LAST_DECK; d >= 0 && left > 0; d--) {
         const wet = rooms.filter((r) => deckOf(r.index) === d && r.water > 0);
         const share = left / Math.max(1, wet.length);
@@ -405,6 +465,7 @@ export class Combat {
           left -= out;
         }
       }
+      for (const c of pumpers) this.gain(ship, c, 'charpentier', (flow - left) / T.pumpXp);
     }
     for (const r of rooms) r.water = Math.min(100, Math.max(0, r.water));
 
@@ -421,14 +482,22 @@ export class Combat {
   }
 
   private stepCannons(ship: Ship, dt: number): void {
-    if (!this.manned(ship, 'batterie')) return;
+    const gunners = this.posted(ship, 'batterie');
+    if (!gunners.length) return;
+    const reload = gunners.some((g) => levelOf(g, 'canonnier')) ? T.masterReload : 1;
+    const aim = Math.max(...gunners.map((g) => RACES[g.race].aim));
+    const precise = gunners.some((g) => hasPerk(g, 'precis'));
     for (const c of ship.cannons) {
-      c.charge = Math.min(1, c.charge + dt / c.def.reload);
+      c.charge = Math.min(1, c.charge + (dt * reload) / c.def.reload);
       if (c.charge < 1 || c.target === null) continue;
       c.charge = 0;
-      const id = this.nextShot++;
-      this.shots.push({ id, from: ship.side, def: c.def, target: c.target, t: 0 });
-      this.events.push({ type: 'tir', side: ship.side, shot: id });
+      const balls = gunners.some((g) => hasPerk(g, 'double')) && this.rng.chance(T.doubleChance) ? 2 : 1;
+      for (let i = 0; i < balls; i++) {
+        const id = this.nextShot++;
+        this.shots.push({ id, from: ship.side, def: c.def, target: c.target, t: -0.25 * i, aim, precise });
+        this.events.push({ type: 'tir', side: ship.side, shot: id });
+      }
+      for (const g of gunners) this.gain(ship, g, 'canonnier', 1);
     }
   }
 
@@ -443,7 +512,11 @@ export class Combat {
   private land(s: Shot): void {
     const ship = this.ships[other(s.from)];
     const room = ship.rooms[s.target];
-    if (this.rng.chance(this.evasion(ship))) {
+    const helm = this.posted(ship, 'barre');
+    const trick = ship.emergency <= 0 && helm.some((c) => hasPerk(c, 'urgence'));
+    if (trick) ship.emergency = T.emergencyEvery;
+    if (trick || this.rng.chance(this.evasion(ship) * (s.precise ? 0.5 : 1) - s.aim)) {
+      for (const c of [...helm, ...this.posted(ship, 'voiles')]) this.gain(ship, c, 'capitaine', 1);
       this.events.push({ type: 'rate', side: ship.side, room: room.index });
       return;
     }
@@ -454,10 +527,11 @@ export class Combat {
   hit(ship: Ship, room: Room, def: CannonDef): void {
     ship.hull = Math.max(0, ship.hull - def.hull);
     this.events.push({ type: 'impact', side: ship.side, room: room.index });
-    this.damageRoom(ship, room, def.room);
+    const braced = ship.crew.some((c) => c.room === room.index && isUp(c) && c.task !== 'marche' && hasPerk(c, 'renfort'));
+    this.damageRoom(ship, room, def.room - (braced ? 1 : 0));
     for (const c of ship.crew) if (c.room === room.index) this.hurt(ship, c, T.hitCrew);
     if (this.rng.chance(T.fireChance)) this.ignite(ship, room);
-    if (deckOf(room.index) > 0 && room.breaches < T.maxBreaches && this.rng.chance(T.breachChance)) {
+    if (!braced && deckOf(room.index) > 0 && room.breaches < T.maxBreaches && this.rng.chance(T.breachChance)) {
       room.breaches++;
       this.events.push({ type: 'breche', side: ship.side, room: room.index });
     }
@@ -465,8 +539,10 @@ export class Combat {
 
   private stepFlee(dt: number): void {
     const ship = this.ships.player;
-    if (this.fleeing && this.manned(ship, 'barre') && this.manned(ship, 'voiles')) {
-      this.flee = Math.min(1, this.flee + dt / T.fleeTime);
+    const helm = this.posted(ship, 'barre');
+    if (this.fleeing && helm.length && this.manned(ship, 'voiles')) {
+      const speed = helm.some((c) => hasPerk(c, 'fuite')) ? 2 : 1;
+      this.flee = Math.min(1, this.flee + (dt * speed) / T.fleeTime);
     }
   }
 

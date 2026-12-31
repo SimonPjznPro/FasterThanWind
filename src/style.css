@@ -45,6 +45,7 @@ footer { display: flex; gap: 10px; padding: 5px 8px; background: var(--bois); bo
 .carte > img { background: #c9ad78; }
 .carte b, .carte small { display: block; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .carte small { font-size: 16px; }
+.carte em img { width: 12px; margin-left: 3px; image-rendering: pixelated; }
 .carte .jauge { height: 9px; margin-top: 2px; }
 .pv i { background: var(--vert); }
 .pv i.critique { background: var(--rouge); }
@@ -62,6 +63,33 @@ dialog p { margin-bottom: 8px; }
 dialog ul { padding-left: 18px; }
 dialog li { margin-bottom: 5px; }
 dialog button { display: block; margin: 12px auto 2px; padding: 0 22px; font-size: 24px; }
+
+button:disabled { opacity: .6; cursor: default; }
+dialog small { font: 15px/1.3 "Trebuchet MS", system-ui, sans-serif; }
+dialog canvas, dialog img { image-rendering: pixelated; flex: none; }
+.choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
+.choix button { margin-inline: 0; }
+.recrues { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.recrues button { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 10px; text-align: left; font-size: 22px; }
+.recrues canvas { width: 36px; }
+.recrues b { font-weight: 400; }
+.recrues small { display: block; }
+.recrues .moins { color: #ffc9a0; }
+.recrues [aria-pressed=true] .moins { color: #7d1420; }
+.fiches { display: grid; gap: 8px; }
+.fiches section { padding: 8px 10px; background: #fff0cc; border: 3px solid var(--nuit); }
+.fiches h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 400; font-size: 24px; }
+.fiches h2 canvas { width: 24px; }
+.metiers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; }
+.metiers > div { display: flex; align-items: center; gap: 7px; }
+.metiers > div > div { flex: 1; }
+.metiers img { width: 26px; padding: 2px; background: var(--bois2); }
+.metiers b { font-weight: 400; font-size: 18px; }
+.metiers .jauge { height: 9px; margin-top: 2px; }
+.metiers .jauge i { background: var(--or); }
+.specialite { margin-top: 8px; }
+.specialite button { width: 100%; margin: 6px 0 0; padding: 8px 10px; text-align: left; font-size: 20px; }
+.specialite button b, .specialite button small { display: block; font-weight: 400; }
 
 @media (orientation: portrait) {
   main { flex-direction: column-reverse; }

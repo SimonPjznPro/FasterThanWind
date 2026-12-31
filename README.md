@@ -1,7 +1,7 @@
 # FasterThanWind
 
 Roguelite de pirates fantastique et second degré, inspiré de *Faster Than Light*, pour mobile et PC.
-État actuel : **prototype d'un combat**. Les règles et la feuille de route sont dans
+État actuel : **prototype de combat**, avec une traversée de 8 combats. Les règles et la feuille de route sont dans
 [docs/conception.md](docs/conception.md).
 
 ## Lancer

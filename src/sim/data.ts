@@ -1,3 +1,5 @@
+import { CrewDef, recruit } from './equipage';
+
 /** Contenu et valeurs d'équilibrage. Tout se règle ici, sans toucher aux règles. */
 
 export type RoomKind = 'voiles' | 'barre' | 'batterie' | 'infirmerie' | 'pompe' | 'atelier' | 'echelle';
@@ -38,25 +40,24 @@ export interface ShipDef {
   name: string;
   hull: number;
   cannons: CannonDef[];
-  crew: string[];
+  crew: CrewDef[];
 }
 
 export const PLAYER_SHIP: ShipDef = {
   name: 'Le Rafiot Fringant',
   hull: 30,
   cannons: [CANNONS.boulets, CANNONS.chaines],
-  crew: ['Gontran', 'Mireille', 'Barnabé'],
+  crew: [recruit('humain'), recruit('humain', 'Mireille'), recruit('humain', 'Barnabé')],
 };
 
 export const ENEMY_SHIP: ShipDef = {
   name: 'La Morue Vengeresse',
   hull: 24,
   cannons: [CANNONS.boulets, CANNONS.chaines],
-  crew: ['Jambe-de-Bois', 'Œil-de-Lynx', 'Jean-Crochet'],
+  crew: [recruit('humain', 'Jambe-de-Bois'), recruit('humain', 'Œil-de-Lynx'), recruit('humain', 'Jean-Crochet')],
 };
 
 export const T = {
-  crewHp: 100,
   roomHp: 2,
   /** La batterie est blindée, sinon la viser en boucle suffit à gagner. */
   batteryHp: 3,
@@ -91,6 +92,18 @@ export const T = {
   fireSpreadChance: 0.12,
   fireBurnout: 30,
   medbayHps: 4,
+  /** Soin à distance de chaque marin blessé quand un médecin tient l'infirmerie. */
+  doctorHps: 1.2,
+  masterReload: 1.2,
+  masterEvasion: 0.05,
+  masterWork: 1.3,
+  masterCare: 1.5,
+  doubleChance: 0.25,
+  emergencyEvery: 20,
+  toughCrew: 0.7,
+  /** Eau pompée, en points de salle, qui vaut une réparation pour le charpentier. */
+  pumpXp: 60,
+  reviveXp: 30,
   floodedHullEvery: 2.5,
   fleeTime: 40,
 };

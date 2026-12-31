@@ -1,11 +1,14 @@
 import { Ai } from '../sim/ai';
 import { Combat, GameEvent, Side } from '../sim/combat';
-import { ENEMY_SHIP, LAYOUT, PLAYER_SHIP } from '../sim/data';
+import { LAYOUT } from '../sim/data';
+import { JOB_DEFS, RACES, RaceId, bestJob, levelOf } from '../sim/equipage';
+import { FIGHTS, Voyage, newVoyage, startFight } from '../sim/traversee';
 
 export const DT = 1 / 60;
 
 /** État partagé entre la scène et l'interface : le combat, la sélection et les messages. */
 export class Game {
+  voyage: Voyage = newVoyage(Date.now() >>> 0, ['humain', 'nain', 'elfe']);
   combat!: Combat;
   private ai!: Ai;
   private lag = 0;
@@ -16,17 +19,27 @@ export class Game {
   messageUntil = 0;
   listeners: ((e: GameEvent) => void)[] = [];
 
+  /** Prévenu à chaque nouveau combat : l'équipage affiché a changé. */
+  onFight: () => void = () => {};
+
   constructor() {
-    this.reset();
+    this.fight();
   }
 
-  reset(): void {
-    this.combat = new Combat(Date.now() >>> 0, PLAYER_SHIP, ENEMY_SHIP);
+  embark(races: RaceId[]): void {
+    this.voyage = newVoyage(Date.now() >>> 0, races);
+    this.fight();
+  }
+
+  /** Lance le combat suivant de la traversée. */
+  fight(): void {
+    this.combat = startFight(this.voyage);
     this.ai = new Ai(this.combat, 'enemy');
     this.paused = true;
     this.crew = this.cannon = null;
     this.lag = 0;
-    this.say('En pause. Donne tes ordres, puis lance le combat.');
+    this.say(`Combat ${this.voyage.done + 1} sur ${FIGHTS}. Donne tes ordres, puis « Reprendre ».`, 8);
+    this.onFight();
   }
 
   say(text: string, seconds = 4): void {
@@ -62,7 +75,9 @@ export class Game {
       this.say(c.task === 'mort' ? `${c.name} nourrit déjà les poissons.` : `${c.name} est à terre : envoie quelqu'un dans la salle.`);
       return;
     }
-    this.say(`${c.name} : touche la salle où l'envoyer.`);
+    const job = bestJob(c);
+    const title = job ? `, ${JOB_DEFS[job].name.toLowerCase()} ${levelOf(c, job) === 2 ? 'maître' : 'confirmé'}` : '';
+    this.say(`${c.name}, ${RACES[c.race].name.toLowerCase()}${title} : touche une salle.`);
   }
 
   selectCannon(i: number): void {
