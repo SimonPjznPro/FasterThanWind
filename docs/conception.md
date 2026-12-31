@@ -259,19 +259,15 @@ Ces chiffres comparent des stratégies entre elles, ils ne disent pas si le comb
 Traversées complètes de 8 combats, 60 par équipage, l'automate visant la batterie deux fois sur trois :
 38 à 48 % de réussite selon les races. Aucune ne domine nettement.
 
-## 14. Histoire et monde (à écrire avec la carte)
+## 14. Histoire et monde
 
-Demande : un lore complet du monde exploré, sur le ton second degré du jeu. À couvrir :
+Première version, à relire : [lore.md](lore.md). Les conséquences sur le jeu, si elle est validée :
 
-- **Le monde** : ses mers, ses îles, et pourquoi tout le monde vit sur l'eau.
-- **La flotte fantôme** : d'où viennent les squelettes, ce qu'ils veulent, pourquoi ils nous poursuivent.
-- **Les peuples** : origine, rivalités et clichés assumés des cinq races.
-- **Les Abysses** : le talisman, la corne de narval, le vaudou et leur lien avec les hommes-poissons.
-- **Les capitaines légendaires** : pourquoi Barbe Noire, Colomb et les autres sont encore là.
-- **Le but du voyage** : ce que cherche l'équipage, et ce qui l'attend après le boss.
-
-L'histoire se découvre par fragments dans les événements, les ports et les épaves, sans longs textes imposés.
-Un journal de bord regroupe ce qui a été trouvé d'une partie à l'autre.
+- 5 mers au total, dont 3 ou 4 par partie ;
+- une page du Registre gagnée par capitaine vaincu, conservée d'une partie à l'autre ;
+- Van der Decken (le Hollandais Volant) sort du tirage des boss et devient le vrai dernier combat ;
+- Zheng Yi Sao s'ajoute aux capitaines possibles ;
+- un journal de bord conserve les fragments trouvés.
 
 ## 15. Questions ouvertes
 
